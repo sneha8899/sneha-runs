@@ -48,6 +48,47 @@ function startCountdown(raceISO, caption) {
   if (caption && capEl) capEl.textContent = caption;
 }
 
+// Off-season hero: a finisher badge with the race + finish time, shown in
+// place of the countdown once the goal race is behind us.
+function renderFinisherHero(config) {
+  const hero = $("#finisher-hero");
+  const cd = $("#countdown");
+  const cap = $("#countdown-caption");
+  if (cd) cd.hidden = true;
+  if (cap) cap.hidden = true;
+
+  const f = config.finisher || {};
+  const kicker = $("#kicker");
+  if (kicker) kicker.textContent = "Marathon Finisher";
+  if (f.note) $("#tagline").textContent = f.note;
+
+  if (!hero) return;
+  const raceEl = $("#finisher-race");
+  if (raceEl) raceEl.textContent = f.race || config.raceName || "";
+
+  const timeEl = $("#finisher-time");
+  if (timeEl) {
+    if (f.time) {
+      timeEl.textContent = f.time;
+      timeEl.hidden = false;
+    } else {
+      timeEl.hidden = true;
+    }
+  }
+
+  const metaEl = $("#finisher-meta");
+  if (metaEl) {
+    const niceDate = (f.date || config.raceDate)
+      ? parseDate(f.date || config.raceDate).toLocaleDateString(undefined, {
+          month: "long", day: "numeric", year: "numeric",
+        })
+      : "";
+    metaEl.textContent = [f.city || config.raceCity, niceDate].filter(Boolean).join(" · ");
+  }
+
+  hero.hidden = false;
+}
+
 function animateCount(el, target, decimals = 0, dur = 1200) {
   const start = performance.now();
   const from = 0;
@@ -101,9 +142,13 @@ function renderStats(stats, config) {
   const pct = goal ? Math.min((miles / goal) * 100, 100) : 0;
   const goalText = $("#goal-text");
   if (goalText) {
-    goalText.textContent = goal
-      ? `${miles.toFixed(1)} / ${goal} mi goal · ${Math.round(pct)}%`
-      : `${miles.toFixed(1)} mi logged`;
+    if (!goal) {
+      goalText.textContent = `${miles.toFixed(1)} mi logged`;
+    } else if (miles >= goal) {
+      goalText.textContent = `${miles.toFixed(1)} mi · ${goal} mi goal smashed 🎉`;
+    } else {
+      goalText.textContent = `${miles.toFixed(1)} / ${goal} mi goal · ${Math.round(pct)}%`;
+    }
   }
   // animate bar shortly after load
   setTimeout(() => {
@@ -491,21 +536,37 @@ function escapeHTML(str) {
     loadJSON("data/wishlist.json", []),
   ]);
 
-  if (config.raceName) $("#kicker").textContent = `Road to ${config.raceShortName || config.raceName}`;
-  if (config.tagline) $("#tagline").textContent = config.tagline;
-  document.title = `${config.runnerName || "Sneha"} Runs — Road to ${config.raceShortName || "Berlin"}`;
+  // Is the goal race already behind us? If so, flip the whole site into
+  // off-season / recap mode: a finisher hero instead of a countdown, and the
+  // race-day-only sections (live tracking, JOYBOX) stay hidden. Setting a
+  // future raceDate later automatically brings the countdown mode back.
+  const raceTime = config.raceDate ? new Date(config.raceDate).getTime() : NaN;
+  const racePast = Number.isFinite(raceTime) && Date.now() > raceTime;
 
-  if (config.raceDate) startCountdown(config.raceDate);
+  if (config.tagline) $("#tagline").textContent = config.tagline;
 
   initLightbox();
-  renderTracking(config.tracking);
+
+  if (racePast) {
+    renderFinisherHero(config);
+    document.title = `${config.runnerName || "Sneha"} Runs`;
+  } else {
+    if (config.raceName) $("#kicker").textContent = `Road to ${config.raceShortName || config.raceName}`;
+    document.title = `${config.runnerName || "Sneha"} Runs — Road to ${config.raceShortName || "Berlin"}`;
+    const cd = $("#countdown"), cap = $("#countdown-caption");
+    if (cd) cd.hidden = false;
+    if (cap) cap.hidden = false;
+    if (config.raceDate) startCountdown(config.raceDate);
+    renderTracking(config.tracking);
+    renderJoybox(config.joybox);
+  }
+
   renderStats(stats, config);
   renderRuns(stats.recentRuns, stats.profileUrl);
   renderRaces(races);
   renderShoes(shoes);
   renderWishlist(wishlist);
   renderSocial(config.social);
-  renderJoybox(config.joybox);
 
   observeCounts();
   observeReveals();

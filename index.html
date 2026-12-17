@@ -18,7 +18,7 @@
       <h1 class="hero__title">SNEHA<span class="hero__title-accent">RUNS</span></h1>
       <p class="hero__tagline" id="tagline">Chasing 26.2.</p>
 
-      <div class="countdown" id="countdown" aria-live="polite">
+      <div class="countdown" id="countdown" aria-live="polite" hidden>
         <div class="countdown__unit"><span class="countdown__num" data-cd="days">--</span><span class="countdown__label">Days</span></div>
         <div class="countdown__sep">:</div>
         <div class="countdown__unit"><span class="countdown__num" data-cd="hours">--</span><span class="countdown__label">Hrs</span></div>
@@ -27,7 +27,15 @@
         <div class="countdown__sep">:</div>
         <div class="countdown__unit"><span class="countdown__num" data-cd="secs">--</span><span class="countdown__label">Sec</span></div>
       </div>
-      <p class="countdown__caption" id="countdown-caption">until I cross the start line</p>
+      <p class="countdown__caption" id="countdown-caption" hidden>until I cross the start line</p>
+
+      <div class="finisher" id="finisher-hero" hidden>
+        <span class="finisher__medal" aria-hidden="true">🏅</span>
+        <span class="finisher__label" id="finisher-label">Finisher</span>
+        <div class="finisher__race" id="finisher-race"></div>
+        <div class="finisher__time" id="finisher-time" hidden></div>
+        <div class="finisher__meta" id="finisher-meta"></div>
+      </div>
     </div>
     <div class="hero__scroll" aria-hidden="true">↓</div>
   </header>
